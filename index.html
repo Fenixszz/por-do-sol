@@ -1,0 +1,1267 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Diário Eterno — Eternize Momentos · CP1D</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500&display=swap" rel="stylesheet">
+
+<style>
+  /* ---------- Lakuna (display) ---------- */
+  @font-face {
+    font-family: 'Lakuna';
+    src: url('./fonts/Lakuna.otf') format('opentype'),
+         url('./fonts/Lakuna.ttf') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+  }
+
+  /* ---------- Tokens ---------- */
+  :root{
+    --night: #1B2A6B;
+    --night-deep: #0E1740;
+    --sunset-orange: #F4A04A;
+    --sunset-pink: #E85A6B;
+    --sunset-purple: #6B3F8A;
+    --sunset-amber: #F2C56C;
+    --sand: #F5E8D6;
+    --sand-soft: #FAF1E2;
+    --ink: #1A1820;
+    --ink-soft: rgba(26,24,32,0.72);
+    --line: rgba(245,232,214,0.18);
+    --line-strong: rgba(245,232,214,0.32);
+    --shadow-sm: 0 6px 18px -10px rgba(107,63,138,0.5);
+    --shadow-md: 0 22px 60px -28px rgba(14,23,64,0.7), 0 6px 18px -8px rgba(232,90,107,0.18);
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  *,*::before,*::after{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:#000;color:var(--sand);font-family:'Inter',ui-sans-serif,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overflow:hidden;height:100%}
+
+  /* ---------- Deck ---------- */
+  .deck{position:fixed;inset:0;overflow:hidden}
+  .slide{
+    position:absolute;inset:0;
+    display:flex;flex-direction:column;justify-content:center;align-items:center;
+    padding:clamp(70px,5.6vw,86px) clamp(36px,5.6vw,96px) clamp(70px,5vw,80px);
+    opacity:0;transform:translateX(40px) scale(0.992);
+    transition:opacity 520ms var(--ease), transform 620ms var(--ease);
+    pointer-events:none;
+    background:var(--night-deep);
+    overflow:hidden;
+  }
+  .slide.active{opacity:1;transform:translateX(0) scale(1);pointer-events:auto;z-index:2}
+  .slide.prev{transform:translateX(-40px) scale(0.992)}
+
+  /* ---------- Grain layer (subtle film grain) ---------- */
+  .slide::after{
+    content:"";position:absolute;inset:-2%;pointer-events:none;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    opacity:.07; mix-blend-mode:overlay;z-index:5;
+  }
+
+  /* ---------- Sunset gradient backgrounds ---------- */
+  .bg-sunset{
+    background:
+      radial-gradient(120% 80% at 50% 105%, var(--sunset-amber) 0%, var(--sunset-orange) 18%, var(--sunset-pink) 38%, var(--sunset-purple) 60%, var(--night) 82%, var(--night-deep) 100%);
+  }
+  .bg-night{
+    background:
+      radial-gradient(80% 60% at 12% 8%, rgba(232,90,107,0.16), transparent 60%),
+      radial-gradient(70% 60% at 100% 110%, rgba(244,160,74,0.20), transparent 65%),
+      radial-gradient(60% 50% at 50% 50%, rgba(107,63,138,0.18), transparent 70%),
+      linear-gradient(180deg, #0B1336 0%, #131D52 50%, #0B1336 100%);
+  }
+  .bg-sand{
+    background:
+      radial-gradient(60% 50% at 100% 0%, rgba(244,160,74,0.18), transparent 60%),
+      radial-gradient(55% 55% at 0% 100%, rgba(232,90,107,0.14), transparent 60%),
+      linear-gradient(180deg, #FAF1E2 0%, #F2E5CC 100%);
+    color:var(--ink);
+  }
+  .slide.bg-sand .eyebrow,.slide.bg-sand .meta{color:var(--ink-soft)}
+  .slide.bg-sand .rule{background:rgba(26,24,32,0.18)}
+
+  /* ---------- Ambient sun + horizon line on night/sunset bgs ---------- */
+  .horizon{position:absolute;inset:auto 0 26% 0;height:1px;background:linear-gradient(90deg, transparent, rgba(244,160,74,0.55), transparent);z-index:0}
+  .sun-orb{position:absolute;width:520px;height:520px;border-radius:50%;left:50%;top:64%;transform:translate(-50%,-50%);
+    background:radial-gradient(circle at 50% 50%, #FFE5B5 0%, var(--sunset-amber) 18%, var(--sunset-orange) 36%, rgba(232,90,107,0.45) 60%, transparent 72%);
+    filter:blur(2px);z-index:0;opacity:.85;pointer-events:none}
+
+  /* ---------- Slide chrome ---------- */
+  .chrome{position:fixed;inset:0;pointer-events:none;z-index:50}
+  .counter{
+    position:absolute;top:22px;right:26px;pointer-events:auto;
+    display:flex;align-items:center;gap:10px;font-family:'Lakuna','Fraunces',serif;letter-spacing:.04em;
+    color:var(--sand);font-size:14px;
+    background:rgba(11,19,54,0.42);backdrop-filter:blur(10px);
+    border:1px solid var(--line);border-radius:999px;padding:8px 14px;
+  }
+  .counter .now{color:var(--sunset-amber)}
+  .brandmark{
+    position:absolute;top:22px;left:26px;pointer-events:auto;
+    display:flex;align-items:center;gap:10px;color:var(--sand);
+    font-family:'Lakuna','Fraunces',serif;letter-spacing:.06em;font-size:14px;
+    background:rgba(11,19,54,0.42);backdrop-filter:blur(10px);
+    border:1px solid var(--line);border-radius:999px;padding:8px 14px;
+  }
+  .brandmark .dot{width:8px;height:8px;border-radius:50%;background:radial-gradient(circle, #FFE5B5 0%, var(--sunset-orange) 60%, var(--sunset-pink) 100%);box-shadow:0 0 14px rgba(244,160,74,0.65)}
+  .dots{
+    position:absolute;bottom:22px;left:50%;transform:translateX(-50%);pointer-events:auto;
+    display:flex;gap:6px;background:rgba(11,19,54,0.4);backdrop-filter:blur(10px);
+    border:1px solid var(--line);border-radius:999px;padding:8px 12px;
+  }
+  .dots button{appearance:none;border:0;background:rgba(245,232,214,0.32);width:8px;height:8px;border-radius:50%;cursor:pointer;transition:transform 200ms var(--ease), background 200ms var(--ease)}
+  .dots button:hover{background:rgba(245,232,214,0.6)}
+  .dots button.is-on{background:var(--sunset-amber);transform:scale(1.25)}
+  .helper{
+    position:absolute;bottom:22px;right:26px;pointer-events:auto;color:var(--sand);
+    font-size:12px;letter-spacing:.06em;text-transform:uppercase;opacity:.6;
+    background:rgba(11,19,54,0.36);backdrop-filter:blur(8px);
+    border:1px solid var(--line);border-radius:999px;padding:8px 12px;
+  }
+
+  .slide.bg-sand ~ .chrome .counter,
+  .slide.bg-sand ~ .chrome .brandmark,
+  .slide.bg-sand ~ .chrome .helper{color:var(--ink);background:rgba(255,255,255,0.5);border-color:rgba(26,24,32,0.12)}
+
+  /* ---------- Typography ---------- */
+  h1,h2,h3,h4{margin:0;font-family:'Lakuna','Fraunces',serif;font-weight:400;letter-spacing:-0.01em;line-height:0.98}
+  h1{font-size:clamp(56px,8.4vw,148px);letter-spacing:-0.02em}
+  h2{font-size:clamp(36px,4.4vw,72px)}
+  h3{font-size:clamp(22px,2.2vw,36px);line-height:1.05}
+  h4{font-size:clamp(16px,1.2vw,20px);font-family:'Inter',sans-serif;font-weight:600;letter-spacing:.16em;text-transform:uppercase}
+  p{margin:0;font-size:clamp(15px,1.05vw,18px);line-height:1.7;color:rgba(245,232,214,0.86)}
+  .slide.bg-sand p{color:var(--ink-soft)}
+  .lead{font-size:clamp(18px,1.4vw,24px);line-height:1.55}
+  .eyebrow{
+    font-family:'Inter',sans-serif;font-size:12px;letter-spacing:.32em;text-transform:uppercase;
+    color:rgba(245,232,214,0.7);font-weight:500;
+    display:inline-flex;align-items:center;gap:10px;
+  }
+  .eyebrow::before{content:"";width:22px;height:1px;background:currentColor;opacity:.5}
+  .meta{font-family:'Inter',sans-serif;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:rgba(245,232,214,0.6)}
+  .rule{display:block;width:100%;height:1px;background:var(--line)}
+  em{font-style:italic;font-family:'Fraunces',serif;font-weight:400}
+
+  /* ---------- Reusable bits ---------- */
+  .stack{display:flex;flex-direction:column;gap:22px}
+  .stack-tight{display:flex;flex-direction:column;gap:10px}
+  .row{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+  .grid{display:grid;gap:24px}
+  .container{width:min(1280px,100%);margin:0 auto}
+  .max-w-md{max-width:680px}
+  .max-w-lg{max-width:880px}
+
+  .card{
+    background:rgba(245,232,214,0.06);
+    border:1px solid var(--line);
+    border-radius:18px;padding:28px;
+    backdrop-filter:blur(14px);
+    box-shadow:var(--shadow-sm);
+    position:relative;overflow:hidden;
+  }
+  .card.elev{background:rgba(245,232,214,0.08);box-shadow:var(--shadow-md);border-color:var(--line-strong)}
+  .slide.bg-sand .card{background:rgba(255,255,255,0.55);border-color:rgba(26,24,32,0.1);color:var(--ink)}
+  .slide.bg-sand .card p{color:var(--ink-soft)}
+
+  .chip{
+    display:inline-flex;align-items:center;gap:8px;
+    padding:6px 12px;border:1px solid var(--line);border-radius:999px;
+    font-size:11px;letter-spacing:.18em;text-transform:uppercase;
+    background:rgba(245,232,214,0.05);color:var(--sand);
+  }
+  .chip .pip{width:6px;height:6px;border-radius:50%;background:var(--sunset-orange)}
+  .slide.bg-sand .chip{background:rgba(26,24,32,0.05);border-color:rgba(26,24,32,0.14);color:var(--ink)}
+
+  .num{
+    font-family:'Lakuna','Fraunces',serif;
+    font-size:clamp(40px,5vw,72px);line-height:1;color:var(--sunset-amber);
+  }
+
+  /* link styling */
+  a{color:var(--sunset-amber);text-decoration:none;border-bottom:1px solid rgba(244,160,74,0.4);transition:color 200ms var(--ease), border-color 200ms var(--ease)}
+  a:hover{color:#FFE5B5;border-bottom-color:#FFE5B5}
+  .slide.bg-sand a{color:var(--sunset-pink);border-bottom-color:rgba(232,90,107,0.4)}
+  .slide.bg-sand a:hover{color:var(--sunset-purple)}
+
+  /* ---------- SLIDE 1 — CAPA ---------- */
+  .cover{justify-content:flex-end;align-items:flex-start;padding:0}
+  .cover .photo{
+    position:absolute;inset:0;background-size:cover;background-position:center;
+    background-image:url('./images/WhatsApp Image 2026-04-13 at 09.01.46.jpeg');
+    z-index:0;
+    transform:scale(1.06);
+    filter:saturate(1.05);
+  }
+  .cover .photo::after{
+    content:"";position:absolute;inset:0;
+    background:
+      linear-gradient(180deg, rgba(11,19,54,0.55) 0%, rgba(11,19,54,0.15) 35%, rgba(11,19,54,0.85) 100%),
+      radial-gradient(60% 50% at 20% 100%, rgba(232,90,107,0.35), transparent 60%);
+  }
+  .cover .photo::before{
+    content:"";position:absolute;inset:0;
+    background:linear-gradient(120deg, rgba(11,19,54,0.65) 0%, transparent 60%);
+    mix-blend-mode:multiply;
+  }
+  .cover .copy{
+    position:relative;z-index:2;
+    width:100%;padding:clamp(40px,5vw,80px);
+    display:flex;flex-direction:column;gap:32px;
+    justify-content:space-between;height:100%;
+  }
+  .cover .top{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;width:100%}
+  .cover .badge{
+    display:inline-flex;align-items:center;gap:10px;
+    padding:10px 16px;border:1px solid var(--line-strong);border-radius:999px;
+    background:rgba(11,19,54,0.55);backdrop-filter:blur(14px);
+    font-family:'Lakuna','Fraunces',serif;letter-spacing:.06em;font-size:14px;
+  }
+  .cover h1{font-size:clamp(80px,12vw,220px);color:var(--sand);text-shadow:0 18px 60px rgba(11,19,54,0.6)}
+  .cover .subtitle{font-family:'Inter',sans-serif;font-weight:300;letter-spacing:.42em;text-transform:uppercase;font-size:clamp(11px,0.95vw,15px);color:rgba(245,232,214,0.78)}
+  .cover .footer{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;width:100%}
+  .cover .names{
+    max-width:560px;color:rgba(245,232,214,0.92);
+    font-size:clamp(13px,1vw,16px);line-height:1.7;
+  }
+  .cover .names .label{display:block;font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:rgba(245,232,214,0.62);margin-bottom:8px;font-weight:500}
+  .cover .meta-bottom{display:flex;flex-direction:column;gap:6px;text-align:right}
+  .cover .room{font-family:'Lakuna','Fraunces',serif;font-size:clamp(20px,2vw,32px);color:var(--sunset-amber)}
+
+  /* ---------- SLIDE 2 — Contextualização ---------- */
+  .ctx-grid{grid-template-columns:repeat(2,1fr);gap:22px}
+  .ctx-grid .card .num{margin-bottom:12px}
+  .ctx-grid .card h3{margin-bottom:10px;color:var(--sand)}
+  .slide.bg-sand .ctx-grid .card h3{color:var(--ink)}
+
+  /* ---------- SLIDE 3 — Pesquisas ---------- */
+  .res-grid{grid-template-columns:repeat(3,1fr);gap:22px;align-items:stretch}
+  .res-grid .card{display:flex;flex-direction:column;justify-content:space-between;gap:18px;min-height:340px}
+  .res-tag{
+    display:inline-flex;width:fit-content;align-items:center;gap:8px;
+    font-size:11px;letter-spacing:.24em;text-transform:uppercase;
+    color:var(--sunset-amber);font-weight:500;
+  }
+  .res-tag::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--sunset-amber);box-shadow:0 0 12px rgba(244,160,74,0.6)}
+  .source{font-size:12px;letter-spacing:.06em;color:rgba(245,232,214,0.55);word-break:break-all}
+  .slide.bg-sand .source{color:rgba(26,24,32,0.55)}
+
+  /* ---------- SLIDE 4 — Público ---------- */
+  .audience-grid{grid-template-columns:repeat(4,1fr);gap:18px}
+  .audience-grid .card{padding:22px}
+  .aud-num{font-family:'Lakuna','Fraunces',serif;font-size:34px;color:var(--sunset-pink);margin-bottom:8px}
+
+  /* ---------- SLIDE 5 — Persona ---------- */
+  .persona{
+    display:grid;grid-template-columns:0.85fr 1.5fr;gap:24px;align-items:stretch;width:100%;
+  }
+  .persona-portrait{
+    position:relative;border-radius:20px;overflow:hidden;min-height:0;
+    background:
+      linear-gradient(180deg, rgba(11,19,54,0.05), rgba(11,19,54,0.55)),
+      url('./images/WhatsApp Image 2026-04-13 at 09.02.28.jpeg') center/cover;
+    border:1px solid var(--line-strong);
+  }
+  .persona-portrait .name-tag{
+    position:absolute;left:16px;bottom:16px;right:16px;
+    display:flex;flex-direction:column;gap:4px;color:var(--sand);
+  }
+  .persona-portrait .name-tag .who{font-family:'Lakuna','Fraunces',serif;font-size:clamp(18px,1.6vw,24px);line-height:1.15}
+  .persona-portrait .name-tag .role{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:rgba(245,232,214,0.78)}
+  .persona-quote{
+    font-family:'Lakuna','Fraunces',serif;font-size:clamp(18px,1.6vw,26px);
+    line-height:1.18;color:var(--sand);
+    border-left:2px solid var(--sunset-amber);padding-left:14px;
+  }
+  .persona-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .persona-grid .card{padding:16px}
+  .persona-grid .card p{font-size:12.5px;line-height:1.55}
+  .persona .stack{gap:14px}
+  .persona-feel{padding:14px 16px}
+  .persona-feel p{font-size:12.5px;line-height:1.55}
+
+  /* ---------- SLIDE 6 — ICP ---------- */
+  .icp{display:grid;grid-template-columns:1.1fr 1fr;gap:32px;align-items:start;width:100%}
+  .icp-table{
+    border:1px solid var(--line);border-radius:18px;overflow:hidden;
+    background:rgba(245,232,214,0.04);backdrop-filter:blur(8px);
+  }
+  .icp-table .row{
+    display:grid;grid-template-columns:160px 1fr;gap:0;align-items:stretch;
+    border-bottom:1px solid var(--line);padding:0;
+  }
+  .icp-table .row:last-child{border-bottom:0}
+  .icp-table .k{padding:14px 18px;background:rgba(11,19,54,0.35);font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--sunset-amber);font-weight:500;display:flex;align-items:center}
+  .icp-table .v{padding:14px 18px;color:rgba(245,232,214,0.92);font-size:14px;line-height:1.55;display:flex;align-items:center}
+  .psy-block h4{margin-bottom:12px;color:var(--sand);font-size:13px;letter-spacing:.24em}
+  .tags{display:flex;flex-wrap:wrap;gap:8px}
+  .tags .chip{font-size:10.5px}
+
+  /* ---------- SLIDE 7 — Big Idea ---------- */
+  .bigidea-bg{
+    position:absolute;inset:0;z-index:0;
+    background:
+      linear-gradient(120deg, rgba(11,19,54,0.92) 0%, rgba(11,19,54,0.78) 50%, rgba(43,28,90,0.6) 100%),
+      url('./images/WhatsApp Image 2026-04-13 at 14.35.50.jpeg') center/cover;
+  }
+  .bigidea-bg::before{
+    content:"";position:absolute;inset:0;
+    background:radial-gradient(80% 60% at 100% 100%, rgba(244,160,74,0.25), transparent 60%);
+  }
+  .bigidea-quote{
+    position:relative;z-index:2;font-family:'Lakuna','Fraunces',serif;
+    font-size:clamp(20px,2vw,30px);line-height:1.32;
+    text-align:left;color:var(--sand);max-width:1100px;
+  }
+  .bigidea-quote em{color:var(--sunset-amber);font-style:normal;font-family:inherit}
+  .bigidea-bg::after{
+    content:"";position:absolute;inset:0;
+    background:linear-gradient(180deg, rgba(11,19,54,0.65), rgba(11,19,54,0.55) 50%, rgba(11,19,54,0.85));
+  }
+
+  /* ---------- SLIDE 8 — Componentes 1 ---------- */
+  .comp-2{display:grid;grid-template-columns:1fr 1fr;gap:32px;width:100%}
+  .comp-2 .card{padding:36px;display:flex;flex-direction:column;gap:18px}
+  .comp-label{
+    font-family:'Lakuna','Fraunces',serif;font-size:clamp(40px,4vw,72px);
+    line-height:0.9;color:var(--sand);
+  }
+  .comp-2 .card.intent .comp-label{background:linear-gradient(180deg,#FFE5B5,var(--sunset-orange));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;color:var(--sunset-orange)}
+  .comp-2 .card.disc  .comp-label{color:var(--sunset-pink)}
+
+  /* ---------- SLIDE 9 — Componentes 2 ---------- */
+  .comp-3{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;width:100%}
+  .comp-3 .card{display:flex;flex-direction:column;gap:14px;padding:26px}
+  .comp-3 .card .comp-label{font-size:clamp(28px,2.6vw,42px);color:var(--sunset-amber)}
+  .comp-3 .card.invent .comp-label{color:var(--sunset-pink)}
+  .comp-3 .card.aest .comp-label{color:var(--sunset-purple);filter:saturate(1.4) brightness(1.4)}
+
+  /* ---------- SLIDE 10 — Produto ---------- */
+  .product-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;width:100%;align-items:stretch}
+  .product-img{
+    position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--line);
+    background:rgba(11,19,54,0.35);padding:14px;
+    aspect-ratio:16/10;display:flex;align-items:center;justify-content:center;
+  }
+  .product-img img{max-width:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 18px 48px rgba(11,19,54,0.5))}
+  .product-grid .product-features{grid-column:1 / -1;display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:0}
+  .product-img .tag{
+    position:absolute;top:14px;left:14px;
+    display:inline-flex;align-items:center;gap:8px;
+    padding:6px 12px;border:1px solid var(--line);border-radius:999px;
+    background:rgba(11,19,54,0.55);backdrop-filter:blur(8px);
+    font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--sand);
+  }
+  .product-copy h2{color:var(--sand)}
+  .product-copy .lead{color:rgba(245,232,214,0.82)}
+  .product-features{display:flex;flex-direction:column;gap:10px;margin-top:18px}
+  .product-features .feat{display:flex;align-items:flex-start;gap:14px;background:rgba(245,232,214,0.05);border:1px solid var(--line);border-radius:14px;padding:16px;backdrop-filter:blur(10px)}
+  .product-features .feat strong{display:block;margin-bottom:4px;font-family:'Lakuna','Fraunces',serif;font-size:18px;font-weight:400}
+  .product-features .feat p{font-size:13.5px;line-height:1.55}
+  .product-features .feat .ico{
+    width:32px;height:32px;flex-shrink:0;border-radius:50%;
+    display:grid;place-items:center;border:1px solid var(--line-strong);
+    color:var(--sunset-amber);font-family:'Lakuna','Fraunces',serif;font-size:14px;
+    background:rgba(244,160,74,0.08);
+  }
+
+  /* ---------- SLIDE 11 — 3 Ideias ---------- */
+  .ideas{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;width:100%}
+  .idea{padding:32px;display:flex;flex-direction:column;gap:18px;justify-content:space-between;min-height:480px;position:relative}
+  .idea .order{font-family:'Lakuna','Fraunces',serif;font-size:88px;line-height:1;color:rgba(244,160,74,0.18)}
+  .idea h3{color:var(--sand);font-size:clamp(24px,2vw,34px);line-height:1.05}
+  .idea .trigger{
+    margin-top:8px;font-size:11px;letter-spacing:.22em;text-transform:uppercase;
+    color:var(--sunset-amber);font-weight:500;
+  }
+  .idea .trigger::before{content:"◐ ";letter-spacing:0;margin-right:6px}
+
+  /* ---------- SLIDE 12 — KV ---------- */
+  .kv{display:grid;grid-template-columns:1.1fr 1fr;gap:32px;width:100%}
+  .kv-left{display:flex;flex-direction:column;gap:24px}
+  .palette{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .swatch{
+    position:relative;border-radius:14px;height:120px;border:1px solid var(--line);
+    display:flex;flex-direction:column;justify-content:flex-end;padding:14px;
+    color:#fff;font-family:'Inter',sans-serif;
+    overflow:hidden;
+  }
+  .swatch .sname{font-family:'Lakuna','Fraunces',serif;font-size:18px;line-height:1}
+  .swatch .shex{font-size:11px;letter-spacing:.18em;opacity:.85;margin-top:4px}
+  .sw-night{background:var(--night)}
+  .sw-orange{background:var(--sunset-orange);color:var(--ink)}
+  .sw-pink{background:var(--sunset-pink)}
+  .sw-purple{background:var(--sunset-purple)}
+  .sw-sand{background:var(--sand);color:var(--ink)}
+  .sw-ink{background:var(--ink)}
+  .typo-card{display:flex;flex-direction:column;gap:6px;padding:22px}
+  .typo-card .sample{font-family:'Lakuna','Fraunces',serif;font-size:clamp(34px,3vw,48px);line-height:1;color:var(--sand)}
+  .typo-card .sample-2{font-family:'Inter',sans-serif;font-weight:500;font-size:clamp(15px,1.1vw,18px);color:rgba(245,232,214,0.86)}
+  .typo-card .label{font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:rgba(245,232,214,0.6)}
+  .kv-right{display:flex;flex-direction:column;gap:18px}
+  .kv-mood{
+    aspect-ratio:4/3;border-radius:18px;overflow:hidden;border:1px solid var(--line);
+    background:
+      radial-gradient(60% 80% at 50% 100%, var(--sunset-amber), var(--sunset-orange) 25%, var(--sunset-pink) 50%, var(--sunset-purple) 75%, var(--night) 100%);
+    position:relative;display:flex;align-items:flex-end;padding:24px;
+  }
+  .kv-mood::before{
+    content:"";position:absolute;left:50%;bottom:46%;transform:translateX(-50%);
+    width:160px;height:160px;border-radius:50%;
+    background:radial-gradient(circle, #FFE5B5 0%, var(--sunset-amber) 50%, transparent 80%);
+    box-shadow:0 0 60px rgba(255,229,181,0.5);
+  }
+  .kv-mood::after{
+    content:"";position:absolute;left:0;right:0;bottom:46%;height:1px;
+    background:linear-gradient(90deg, transparent, rgba(255,229,181,0.6), transparent);
+  }
+  .kv-mood .mark{
+    position:relative;font-family:'Lakuna','Fraunces',serif;font-size:clamp(28px,2.4vw,40px);
+    color:var(--sand);text-shadow:0 4px 24px rgba(11,19,54,0.4);z-index:2;
+  }
+  .graphics-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .gfx{padding:18px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+  .gfx .preview{height:60px;width:100%;display:flex;align-items:center;justify-content:center}
+  .gfx .gname{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:rgba(245,232,214,0.7)}
+
+  /* ---------- SLIDE 13 — Carrossel ---------- */
+  .carousel-wrap{width:100%;display:flex;flex-direction:column;gap:18px}
+  .carousel{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;width:100%}
+  .ig-card{
+    aspect-ratio:1/1;border-radius:14px;overflow:hidden;
+    position:relative;display:flex;flex-direction:column;justify-content:space-between;
+    padding:18px;border:1px solid var(--line-strong);
+    color:var(--sand);font-size:13px;line-height:1.45;
+  }
+  .ig-card .ig-num{font-family:'Lakuna','Fraunces',serif;font-size:18px;color:rgba(245,232,214,0.7)}
+  .ig-card .ig-headline{font-family:'Lakuna','Fraunces',serif;font-size:clamp(18px,1.6vw,24px);line-height:1.05;color:var(--sand)}
+  .ig-card .ig-foot{font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;opacity:.7}
+  .ig-1{background:linear-gradient(180deg, #0E1740, #1B2A6B 60%, var(--sunset-purple))}
+  .ig-2{background:linear-gradient(160deg, var(--night), var(--sunset-purple) 70%, var(--sunset-pink))}
+  .ig-3{background:linear-gradient(180deg, #2A1A45, #5A2B6E 60%, var(--sunset-pink))}
+  .ig-4{background:linear-gradient(180deg, var(--sunset-purple), var(--sunset-pink) 50%, var(--sunset-orange));color:var(--ink)}
+  .ig-4 .ig-num,.ig-4 .ig-headline,.ig-4 .ig-foot{color:var(--ink)}
+  .ig-5{background:linear-gradient(180deg, var(--sunset-pink), var(--sunset-orange) 60%, var(--sunset-amber));color:var(--ink)}
+  .ig-5 .ig-num,.ig-5 .ig-headline,.ig-5 .ig-foot{color:var(--ink)}
+  .ig-6{background:linear-gradient(180deg, var(--sunset-amber), var(--sunset-orange) 50%, var(--sunset-pink));color:var(--ink)}
+  .ig-6 .ig-num,.ig-6 .ig-headline,.ig-6 .ig-foot{color:var(--ink)}
+  .ig-card .sun{
+    position:absolute;width:90px;height:90px;border-radius:50%;
+    background:radial-gradient(circle, #FFE5B5 0%, var(--sunset-amber) 50%, transparent 75%);
+    right:-20px;top:-20px;opacity:.8;pointer-events:none;
+  }
+  .ig-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;margin-top:auto}
+
+  /* ---------- SLIDE 14 — Manifesto ---------- */
+  .manifesto-wrap{
+    position:relative;z-index:2;max-width:1100px;text-align:left;
+    display:flex;flex-direction:column;gap:18px;
+  }
+  .manifesto-wrap p{
+    font-family:'Lakuna','Fraunces',serif;font-size:clamp(20px,2.2vw,34px);
+    line-height:1.18;color:var(--sand);
+  }
+  .manifesto-wrap p.lead-line{font-size:clamp(26px,3vw,46px);color:#FFE5B5;line-height:1.08}
+  .manifesto-wrap p.close{color:var(--sunset-amber);font-size:clamp(26px,3vw,44px);margin-top:10px;line-height:1.1}
+
+  /* ---------- SLIDE 15 — Encerramento ---------- */
+  .end{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:18px;width:100%}
+  .end h1{font-size:clamp(72px,11vw,180px);color:var(--sand);text-align:center}
+  .end .tag{font-family:'Inter',sans-serif;font-weight:300;letter-spacing:.46em;text-transform:uppercase;color:rgba(245,232,214,0.78);font-size:clamp(11px,0.95vw,15px)}
+  .end .signoff{font-family:'Lakuna','Fraunces',serif;color:var(--sunset-amber);font-size:clamp(18px,1.6vw,24px);margin-top:18px}
+  .end .group{font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:rgba(245,232,214,0.6)}
+
+  /* ---------- SLIDE 16 — Refs ---------- */
+  .refs{display:grid;grid-template-columns:1fr 1fr;gap:22px;width:100%;align-items:start}
+  .refs h4{margin-bottom:14px;color:var(--sand);font-size:13px;letter-spacing:.24em}
+  .refs ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px}
+  .refs li{font-size:13px;line-height:1.5;color:rgba(245,232,214,0.86)}
+  .refs li .lab{display:block;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--sunset-amber);margin-bottom:4px;font-weight:500}
+  .refs li a{font-size:12px;word-break:break-all}
+
+  /* Slide header (eyebrow + headline) */
+  .slide-head{display:flex;flex-direction:column;gap:14px;width:100%;max-width:1280px;margin-bottom:24px}
+  .slide-head h2{max-width:1000px;color:var(--sand)}
+  .slide.bg-sand .slide-head h2{color:var(--ink)}
+
+  /* Print / PDF tweaks */
+  @media print{
+    html,body{background:#000;height:auto;overflow:visible}
+    .deck{position:static}
+    .chrome{display:none}
+    .slide{position:relative;opacity:1;transform:none;page-break-after:always;height:100vh;width:100vw}
+  }
+</style>
+</head>
+<body>
+
+<div class="deck" id="deck">
+
+  <!-- =========================================================
+       SLIDE 1 — CAPA
+       ========================================================= -->
+  <section class="slide cover active" data-bg="cover">
+    <div class="photo" aria-hidden="true"></div>
+    <div class="copy">
+      <div class="top">
+        <div class="badge">
+          <span class="dot" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:radial-gradient(circle, #FFE5B5 0%, var(--sunset-orange) 60%, var(--sunset-pink) 100%);box-shadow:0 0 14px rgba(244,160,74,0.65)"></span>
+          Diário Eterno
+        </div>
+        <div class="badge">CP1D · 2026</div>
+      </div>
+
+      <div class="stack-tight">
+        <span class="subtitle">Hobby · Pôr do Sol</span>
+        <h1>DIÁRIO<br>ETERNO</h1>
+        <span class="subtitle">Eternize Momentos · Álbum autocolante de pôr do sol</span>
+      </div>
+
+      <div class="footer">
+        <div class="names">
+          <span class="label">Integrantes</span>
+          Enrico Bueno · Gabriela Blinder · João Eduardo · Julia Ostronoff ·
+          Luisa Suriano · Manuela Korb · Pedro Oliveira · Thaís Ratão · Vinicius Hess
+        </div>
+        <div class="meta-bottom">
+          <span class="subtitle">Sala</span>
+          <span class="room">CP1D</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       SLIDE 2 — O QUE É O PÔR DO SOL
+       ========================================================= -->
+  <section class="slide bg-night">
+    <div class="container">
+      <div class="slide-head">
+        <span class="eyebrow">01 · Contextualização</span>
+        <h2>O que é o<br>pôr do sol?</h2>
+      </div>
+
+      <div class="grid ctx-grid">
+        <article class="card">
+          <div class="num">01</div>
+          <h3>Definição</h3>
+          <p>O pôr do sol é o fenômeno onde a Terra realiza o movimento de rotação em seu próprio eixo, girando de forma que o sol ultrapasse a linha do horizonte.</p>
+        </article>
+
+        <article class="card">
+          <div class="num">02</div>
+          <h3>Contexto histórico</h3>
+          <p>Acontece desde os primórdios da Terra. Antes dos relógios, ditava o dia a dia das pessoas — sinalizando o momento de desacelerar e voltar dos turnos de trabalho.</p>
+        </article>
+
+        <article class="card">
+          <div class="num">03</div>
+          <h3>Estudos do fenômeno</h3>
+          <p>Estudado pela óptica atmosférica. Serve como indicador de poluição do ar: quanto mais poluído, mais vibrantes são as suas cores.</p>
+        </article>
+
+        <article class="card">
+          <div class="num">04</div>
+          <h3>O que transmite</h3>
+          <p><em>Paz. Relaxamento. Reflexão. Renovação.</em> Quatro sensações que aparecem em quem assiste — independente do contexto ou da idade.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       SLIDE 3 — PESQUISAS
+       ========================================================= -->
+  <section class="slide bg-night">
+    <div class="container">
+      <div class="slide-head">
+        <span class="eyebrow">02 · Fundamentação científica</span>
+        <h2>Por que ver o<br>pôr do sol importa.</h2>
+      </div>
+
+      <div class="grid res-grid">
+        <article class="card elev">
+          <div>
+            <span class="res-tag">Bem-estar emocional</span>
+            <h3 style="margin-top:14px">Efeito "UAU"</h3>
+            <p style="margin-top:14px">Pesquisas do <strong>National Institutes of Health</strong> e do <strong>GS Plano de Saúde</strong> mostram que assistir literalmente à transição completa do dia para a noite <em>regula a melatonina</em>, te fazendo relaxar e se sentir em paz. Bônus: permite ficar até mais tarde em telas sem prejudicar o sono.</p>
+          </div>
+          <div class="stack-tight">
+            <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3246134/" target="_blank" rel="noopener">Ver estudo NIH/PMC</a>
+            <a href="https://www.planogs.com.br/bem-estar/detalhes/156/estudo-mostra-que-nascer-e-por-do-sol-promovem-bem-estar-emocional.html" target="_blank" rel="noopener">Ver estudo Plano GS</a>
+          </div>
+        </article>
+
+        <article class="card elev">
+          <div>
+            <span class="res-tag">Comportamento humano</span>
+            <h3 style="margin-top:14px">Importância cultural</h3>
+            <p style="margin-top:14px">Estudos do <strong>PubMed Central</strong> apontam que o pôr do sol é, em diversos lugares do mundo, um dos principais fatores que <em>influenciam viagens turísticas</em> — moldando rotas, hospedagens e até a economia de cidades inteiras.</p>
+          </div>
+          <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9946259/" target="_blank" rel="noopener">Ver estudo PMC</a>
+        </article>
+
+        <article class="card elev">
+          <div>
+            <span class="res-tag">Saúde ocular</span>
+            <h3 style="margin-top:14px">Saúde dos olhos</h3>
+            <p style="margin-top:14px">Estudo da <strong>Dra. Amaryllis Avakian</strong> revela que assistir ao fenômeno <em>libera dopamina no globo ocular</em>, ajudando a prevenir doenças que podem levar à cegueira no futuro.</p>
+          </div>
+          <a href="https://aaco.com.br/como-o-sol-pode-prejudicar-a-sua-visao/" target="_blank" rel="noopener">Ver estudo</a>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       SLIDE 4 — PÚBLICO ALVO (visão ampla)
+       ========================================================= -->
+  <section class="slide bg-night">
+    <div class="container">
+      <div class="slide-head">
+        <span class="eyebrow">03 · Público</span>
+        <h2>Quem assiste o<br>pôr do sol?</h2>
+        <p class="lead max-w-md">O pôr do sol não tem <em>um único</em> público-alvo — tem vários. A maioria busca apenas apreciar e guardar o momento na memória.</p>
+      </div>
+
+      <div class="grid audience-grid">
+        <article class="card">
+          <div class="aud-num">01</div>
+          <h3>Casais & românticos</h3>
+          <p>Buscam momentos de paz e encontros com seus cônjuges.</p>
+        </article>
+        <article class="card">
+          <div class="aud-num">02</div>
+          <h3>Pessoas em busca de bem-estar</h3>
+          <p>Prezam pela paz interior e por rituais que regulem o ritmo do dia.</p>
+        </article>
+        <article class="card">
+          <div class="aud-num">03</div>
+          <h3>Turistas & viajantes</h3>
+          <p>Planejam destinos e horários em função da qualidade do pôr do sol local.</p>
+        </article>
+        <article class="card">
+          <div class="aud-num">04</div>
+          <h3>Idosos & aposentados</h3>
+          <p>Têm mais tempo livre no fim do dia e refletem sobre o tempo que passa.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       SLIDE 5 — PERSONA — Mariana Fontes
+       ========================================================= -->
+  <section class="slide bg-night">
+    <div class="container">
+      <div class="slide-head" style="margin-bottom:24px">
+        <span class="eyebrow">03 · Persona</span>
+        <h2>Mariana Fontes, 34.</h2>
+      </div>
+
+      <div class="persona">
+        <div class="persona-portrait" aria-hidden="true">
+          <div class="name-tag">
+            <span class="role">Designer freelancer · Florianópolis</span>
+            <span class="who">"O dia pode ter sido uma bagunça. Mas se eu peguei um bom pôr do sol, ele foi bom."</span>
+          </div>
+        </div>
+
+        <div class="stack">
+          <blockquote class="persona-quote">"Eu não marco hora pra nada às 17h. Esse horário é meu."</blockquote>
+
+          <div class="persona-grid">
+            <article class="card">
+              <h4 style="color:var(--sunset-amber);font-size:11px;letter-spacing:.24em">Quem ela é</h4>
+              <p style="margin-top:10px">Designer freelancer, mora em Florianópolis. Trabalha de casa, rotina intensa na frente do computador, encontrou no pôr do sol um <em>ritual diário de sanidade</em>. Solteira, sem filhos, um gato chamado Bruma e um apê com vista parcial pro mar.</p>
+            </article>
+
+            <article class="card">
+              <h4 style="color:var(--sunset-amber);font-size:11px;letter-spacing:.24em">Personalidade</h4>
+              <p style="margin-top:10px">Introvertida com lados extrovertidos pontuais. Extremamente observadora — percebe detalhes. Relação quase espiritual com a natureza. Sensível, criativa, melancólica de um jeito que ela mesma gosta.</p>
+            </article>
+
+            <article class="card">
+              <h4 style="color:var(--sunset-amber);font-size:11px;letter-spacing:.24em">Relação com o pôr do sol</h4>
+              <p style="margin-top:10px">Tem um spot favorito — uma pedra numa trilha perto de casa — e vai pelo menos 3x na semana. Nos outros dias, assiste da janela com um chá. Já tem centenas de fotos no celular. Diz que <em>"foto nenhuma chega perto do real."</em></p>
+            </article>
+
+            <article class="card">
+              <h4 style="color:var(--sunset-amber);font-size:11px;letter-spacing:.24em">Comportamento digital</h4>
+              <p style="margin-top:10px">Posta pôres do sol no Instagram com legendas curtas e poéticas. Segue perfis de fotografia de natureza, astronomia e viagem. Salva destinos pela qualidade do pôr do sol. Consome mindfulness e bem-estar no YouTube.</p>
+            </article>
+          </div>
+
+          <div class="card persona-feel" style="border-color:var(--line-strong);background:rgba(244,160,74,0.08)">
+            <h4 style="color:var(--sunset-amber);font-size:11px;letter-spacing:.24em">O que ela sente assistindo</h4>
+            <p style="margin-top:8px">Ela descreve como <em>"resetar o sistema."</em> É o momento em que para de pensar em prazo, cliente e tela — e só existe ali, naquele instante. Tem algo de religioso, mesmo sem religião formal.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       SLIDE 6 — ICP
+       ========================================================= -->
+  <section class="slide bg-night">
+    <div class="container">
+      <div class="slide-head" style="margin-bottom:26px">
+        <span class="eyebrow">03 · ICP — Ideal Customer Profile</span>
+        <h2>Quem comprou o<br>Diário Eterno antes<br>de você ter a ideia.</h2>
+      </div>
+
+      <div class="icp">
+        <div class="stack">
+          <h4 style="color:var(--sand);font-size:13px;letter-spacing:.24em">Perfil demográfico</h4>
+          <div class="icp-table">
+            <div class="row"><div class="k">Idade</div><div class="v">28 a 45 anos</div></div>
+            <div class="row"><div class="k">Gênero</div><div class="v">Predominantemente feminino (60/40)</div></div>
+            <div class="row"><div class="k">Localização</div><div class="v">Cidades litorâneas ou com acesso a natureza — Florianópolis, Fortaleza, Rio de Janeiro, Salvador, interior de SP</div></div>
+            <div class="row"><div class="k">Renda</div><div class="v">R$ 5.000 a R$ 15.000/mês</div></div>
+            <div class="row"><div class="k">Ocupação</div><div class="v">Freelancers, criativos, professores, psicólogos, profissionais de saúde</div></div>
+            <div class="row"><div class="k">Escolaridade</div><div class="v">Superior completo</div></div>
+            <div class="row"><div class="k">Estado civil</div><div class="v">Solteiros ou casais sem filhos pequenos</div></div>
+          </div>
+        </div>
+
+        <div class="stack">
+          <div class="psy-block">
+            <h4>Valores centrais</h4>
+            <div class="tags">
+              <span class="chip"><span class="pip"></span>Presença</span>
+              <span class="chip"><span class="pip"></span>Desaceleração</span>
+              <span class="chip"><span class="pip"></span>Conexão com a natureza</span>
+              <span class="chip"><span class="pip"></span>Experiências &gt; posses</span>
+              <span class="chip"><span class="pip"></span>Autenticidade</span>
+              <span class="chip"><span class="pip"></span>Simplicidade</span>
+            </div>
+          </div>
+
+          <div class="psy-block">
+            <h4>Estilo de vida</h4>
+            <div class="tags">
+              <span class="chip"><span class="pip"></span>Atividade ao ar livre</span>
+              <span class="chip"><span class="pip"></span>Rituais diários</span>
+              <span class="chip"><span class="pip"></span>Solidão consciente</span>
+              <span class="chip"><span class="pip"></span>2-4 viagens/ano em destinos naturais</span>
+            </div>
+          </div>
+
+          <div class="psy-block">
+            <h4>Mentalidade</h4>
+            <div class="tags">
+              <span class="chip"><span class="pip"></span>Minimalista no consumo</span>
+              <span class="chip"><span class="pip"></span>Paga bem por significado</span>
+              <span class="chip"><span class="pip"></span>Consciência ambiental</span>
+              <span class="chip"><span class="pip"></span>Movida por identificação, não por tendência</span>
+            </div>
+          </div>
+
+          <div class="card" style="background:rgba(244,160,74,0.1);border-color:var(--line-strong)">
+            <h4 style="color:var(--sunset-amber);font-size:11px;letter-spacing:.24em">Insight central</h4>
+            <p style="margin-top:10px">Quem gosta de ver o pôr do sol — a sós ou acompanhado — gosta do <em>momento</em>. E isso motiva a recordar do dia e do que sentiu nele.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       SLIDE 7 — BIG IDEA
+       ========================================================= -->
+  <section class="slide" style="justify-content:center;align-items:flex-start">
+    <div class="bigidea-bg" aria-hidden="true"></div>
+    <div class="container" style="z-index:2;position:relative">
+      <div class="slide-head" style="margin-bottom:32px">
+        <span class="eyebrow">04 · Big idea / parágrafo conceitual</span>
+      </div>
+      <p class="bigidea-quote">
+        Ao <em>produtificar o hobby</em> de apreciar o pôr do sol, nossa intenção foi convidar as pessoas a desacelerar — encontrando um respiro no meio do caos do dia a dia — com o discurso principal de <em>eternizar momentos simples</em> e valorizar o presente como algo único, para provocar a emoção de <em>reflexão, conexão interna e consciência</em> sobre a própria vida. O inventário interativo é composto por um álbum que estimula pausa, presença e contemplação ativa ao escrever sobre um momento, e uma câmera que, sempre que voltar no mesmo problema, lembra daquela situação para relaxar — todos ilustrados simbolicamente pela <em>aesthetic do pôr do sol</em>, transmitindo calma, transição e significado emocional.
+      </p>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       SLIDE 8 — INTENÇÃO + DISCURSO
+       ========================================================= -->
+  <section class="slide bg-night">
+    <div class="container">
+      <div class="slide-head">
+        <span class="eyebrow">05 · Componentes da marca · Parte 1</span>
+        <h2>Por que existimos<br>e o que dizemos.</h2>
+      </div>
+
+      <div class="comp-2">
+        <article class="card elev intent">
+          <span class="meta">Componente</span>
+          <h3 class="comp-label">Intenção</h3>
+          <p>Com o hobby <em>"pôr do sol"</em>, nosso intuito é motivar pessoas a verem e recordarem o pôr do sol — convidando-as a <em>desacelerar, relaxar e buscar paz interior e exterior</em>. Em meio a dias difíceis, o que mais queremos é poder buscar relaxamento e paz. E a forma de fazer isso? Apreciando o pôr do sol — e podendo recordar de cada momento especial.</p>
+        </article>
+
+        <article class="card elev disc">
+          <span class="meta">Componente</span>
+          <h3 class="comp-label">Discurso</h3>
+          <p>O discurso principal é fazer as pessoas <em>eternizarem momentos</em>, mesmo que sejam simples. Momentos que às vezes ficam apenas na nossa mente agora têm a oportunidade de serem colocados em papel, sendo recordados com facilidade. Nos movendo a recordar de momentos que passam rápido, <em>eternamente.</em></p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       SLIDE 9 — EMOÇÃO + INVENTÁRIO + AESTHETIC
+       ========================================================= -->
+  <section class="slide bg-night">
+    <div class="container">
+      <div class="slide-head">
+        <span class="eyebrow">05 · Componentes da marca · Parte 2</span>
+        <h2>O que sentimos,<br>o que entregamos,<br>como parecemos.</h2>
+      </div>
+
+      <div class="comp-3">
+        <article class="card elev">
+          <span class="meta">Componente</span>
+          <h3 class="comp-label">Emoção</h3>
+          <p>A proposta do produto é que o consumidor <em>estimule a reflexão sobre a própria vida</em>, criando um espaço para organizar pensamentos, ressignificar sentimentos e espairecer diante do caos. Essa experiência promove uma conexão interna mais genuína, ampliando a consciência sobre emoções, escolhas e caminhos — transformando um instante simples em <em>presença e autoconhecimento</em>.</p>
+        </article>
+
+        <article class="card elev invent">
+          <span class="meta">Componente</span>
+          <h3 class="comp-label">Inventário<br>Interativo</h3>
+          <p>O inventário foi pensado para uma experiência mais verdadeira com o próprio tempo. O <em>álbum</em> convida à pausa e à reflexão pela escrita sobre os sentimentos vividos. A <em>impressora</em> funciona como recurso de eternização: imediatamente imprime fotos tiradas na hora — transformando o momento em algo profundo e genuíno. Juntos, os elementos estimulam contemplação ativa.</p>
+        </article>
+
+        <article class="card elev aest">
+          <span class="meta">Componente</span>
+          <h3 class="comp-label">Aesthetic</h3>
+          <p>Pela estética do pôr do sol, o inventário transmite uma sensação de <em>calma e desaceleração</em>, criando ambiente propício para a introspecção. A ideia de <em>transição</em> presente nesse momento do dia reforça processos internos de mudança, ajudando o usuário a compreender ciclos, encerramentos e novos começos.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       SLIDE 10 — O PRODUTO
+       ========================================================= -->
+  <section class="slide bg-night">
+    <div class="container">
+      <div class="slide-head">
+        <span class="eyebrow">06 · O produto</span>
+        <h2>Álbum + impressora.<br>Comprar uma é comprar a outra.</h2>
+      </div>
+
+      <div class="product-grid">
+        <figure class="product-img">
+          <span class="tag">Álbum autocolante</span>
+          <img src="./images/WhatsApp Image 2026-04-13 at 14.35.50.jpeg" alt="Capa do álbum Diário Eterno" />
+        </figure>
+
+        <figure class="product-img">
+          <span class="tag">Mini impressora térmica</span>
+          <img src="./images/WhatsApp Image 2026-04-29 at 15.49.48.jpeg" alt="Mini impressora térmica com gradiente sunset" />
+        </figure>
+
+        <div class="product-features">
+          <div class="feat">
+            <div class="ico">A</div>
+            <div>
+              <strong style="color:var(--sand)">O álbum convida à pausa.</strong>
+              <p>Espaços para colar fotos do pôr do sol e linhas guiadas para você escrever o que sentiu, desejou e pensou no momento. Volte daqui a dez anos e descubra que ainda lembra.</p>
+            </div>
+          </div>
+          <div class="feat">
+            <div class="ico">B</div>
+            <div>
+              <strong style="color:var(--sand)">A impressora elimina a desculpa.</strong>
+              <p>Portátil, conecta no celular, imprime na hora. Sem cartucho, sem espera, sem app pesado. Só veja, aperte, cole. Design carrega o gradiente sunset — o "click" dela marca o fim do dia.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       SLIDE 11 — 3 GRANDES IDEIAS DE COMUNICAÇÃO
+       ========================================================= -->
+  <section class="slide bg-night">
+    <div class="container">
+      <div class="slide-head">
+        <span class="eyebrow">07 · Estratégia de comunicação</span>
+        <h2>Três ideias guiam<br>tudo o que falamos.</h2>
+        <p class="lead max-w-md">Cada peça (carrossel, anúncio, embalagem, manifesto) precisa caber em pelo menos um destes pilares — ou não entra na campanha.</p>
+      </div>
+
+      <div class="ideas">
+        <article class="card elev idea">
+          <div>
+            <div class="order">01</div>
+            <h3>O dia merece um ponto final.</h3>
+            <p style="margin-top:14px">Posicionamos o pôr do sol como <em>ritual de encerramento consciente</em> — o sinal de que terminou, que pode soltar, que foi suficiente. Comunicamos rotinas, horários, "às 17h é meu." A marca vira o lembrete de fechar a tampa.</p>
+          </div>
+          <span class="trigger">Gatilho · Encerramento de ciclos</span>
+        </article>
+
+        <article class="card elev idea">
+          <div>
+            <div class="order">02</div>
+            <h3>Em papel, o tempo para.</h3>
+            <p style="margin-top:14px">Resgate analógico em contraponto ao stories de 24h. A foto no celular some entre quatro mil outras; <em>colada no álbum, ela fica.</em> Comunicamos durabilidade, tato, escrita à mão, álbuns relidos anos depois.</p>
+          </div>
+          <span class="trigger">Gatilho · Permanência &amp; nostalgia</span>
+        </article>
+
+        <article class="card elev idea">
+          <div>
+            <div class="order">03</div>
+            <h3>Não é foto. É memória.</h3>
+            <p style="margin-top:14px">Diferenciar o produto do "tirar foto no celular." Foto se acumula; memória se constrói. Comunicamos o ato de <em>escrever ao lado da foto</em> — o que você sentiu, com quem estava, o que mudou depois. É isso que transforma imagem em lembrança.</p>
+          </div>
+          <span class="trigger">Gatilho · Significado &amp; identidade</span>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       SLIDE 12 — KEY VISUAL
+       ========================================================= -->
+  <section class="slide bg-night">
+    <div class="container">
+      <div class="slide-head" style="margin-bottom:24px">
+        <span class="eyebrow">08 · Key Visual (KV)</span>
+        <h2>O sistema visual<br>do Diário Eterno.</h2>
+      </div>
+
+      <div class="kv">
+        <div class="kv-left">
+          <div>
+            <h4 style="color:var(--sand);font-size:12px;letter-spacing:.24em;margin-bottom:12px">Paleta</h4>
+            <div class="palette">
+              <div class="swatch sw-night"><span class="sname">Noite</span><span class="shex">#1B2A6B</span></div>
+              <div class="swatch sw-purple"><span class="sname">Entardecer</span><span class="shex">#6B3F8A</span></div>
+              <div class="swatch sw-pink"><span class="sname">Coral</span><span class="shex">#E85A6B</span></div>
+              <div class="swatch sw-orange"><span class="sname">Sol</span><span class="shex">#F4A04A</span></div>
+              <div class="swatch sw-sand"><span class="sname">Areia</span><span class="shex">#F5E8D6</span></div>
+              <div class="swatch sw-ink"><span class="sname">Tinta</span><span class="shex">#1A1820</span></div>
+            </div>
+          </div>
+
+          <div>
+            <h4 style="color:var(--sand);font-size:12px;letter-spacing:.24em;margin-bottom:12px">Tipografia</h4>
+            <div class="grid" style="grid-template-columns:1fr 1fr;gap:12px">
+              <article class="card typo-card">
+                <span class="label">Display · Lakuna</span>
+                <span class="sample">Eternize<br>momentos.</span>
+              </article>
+              <article class="card typo-card">
+                <span class="label">Texto · Inter</span>
+                <span class="sample-2">Veja. Imprima. Cole. Escreva o que sentiu. Volte daqui a dez anos.</span>
+              </article>
+            </div>
+          </div>
+
+          <div>
+            <h4 style="color:var(--sand);font-size:12px;letter-spacing:.24em;margin-bottom:12px">Grafismos</h4>
+            <div class="graphics-row">
+              <article class="card gfx">
+                <div class="preview">
+                  <div style="width:54px;height:54px;border-radius:50%;background:radial-gradient(circle, #FFE5B5 0%, var(--sunset-amber) 50%, var(--sunset-orange) 80%, transparent 100%);box-shadow:0 0 28px rgba(244,160,74,0.6)"></div>
+                </div>
+                <span class="gname">Disco solar</span>
+              </article>
+              <article class="card gfx">
+                <div class="preview" style="flex-direction:column;gap:6px;align-items:stretch">
+                  <div style="height:1px;background:linear-gradient(90deg,transparent,var(--sunset-amber),transparent)"></div>
+                  <div style="height:1px;background:linear-gradient(90deg,transparent,var(--sunset-pink),transparent);opacity:.6"></div>
+                  <div style="height:1px;background:linear-gradient(90deg,transparent,var(--sunset-purple),transparent);opacity:.4"></div>
+                </div>
+                <span class="gname">Linha do horizonte</span>
+              </article>
+            </div>
+          </div>
+        </div>
+
+        <div class="kv-right">
+          <div class="kv-mood">
+            <span class="mark">Diário Eterno</span>
+          </div>
+
+          <article class="card">
+            <h4 style="color:var(--sand);font-size:12px;letter-spacing:.24em;margin-bottom:12px">Regras de aplicação</h4>
+            <p style="font-size:14px">Sempre fundo escuro com gradiente sunset emergindo de baixo. Lakuna para gestos editoriais; Inter para leitura. Sol estilizado nunca encostado nas bordas — ele <em>respira.</em> Sem cores fora da paleta.</p>
+          </article>
+
+          <article class="card">
+            <h4 style="color:var(--sand);font-size:12px;letter-spacing:.24em;margin-bottom:12px">Aplicações</h4>
+            <p style="font-size:14px">Capa do álbum · embalagem da impressora · feed e carrossel Instagram · banner ponto-de-venda · cartão de boas-vindas dentro da caixa.</p>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       SLIDE 13 — CARROSSEL INSTAGRAM
+       ========================================================= -->
+  <section class="slide bg-night">
+    <div class="container">
+      <div class="slide-head" style="margin-bottom:24px">
+        <span class="eyebrow">09 · Peça · Carrossel Instagram</span>
+        <h2>Seis cards.<br>Um convite ao 17h.</h2>
+        <p class="lead max-w-md">Peça-âncora da campanha de lançamento — combina ciência, problema, produto e CTA na lógica de hook → insight → ação.</p>
+      </div>
+
+      <div class="carousel-wrap">
+        <div class="carousel">
+          <article class="ig-card ig-1">
+            <div class="ig-num">01</div>
+            <div class="sun" aria-hidden="true"></div>
+            <div class="ig-headline">17h.<br>Você fechou o<br>notebook.<br>E agora?</div>
+            <div class="ig-meta"><span class="ig-foot">Hook</span><span class="ig-foot">→</span></div>
+          </article>
+
+          <article class="ig-card ig-2">
+            <div class="ig-num">02</div>
+            <div class="ig-headline">Ver o pôr do sol regula sua melatonina.<br><span style="font-size:11px;letter-spacing:.18em;text-transform:uppercase;opacity:.75;font-family:'Inter';font-weight:500">— Ciência. NIH.</span></div>
+            <div class="ig-meta"><span class="ig-foot">Insight</span><span class="ig-foot">→</span></div>
+          </article>
+
+          <article class="ig-card ig-3">
+            <div class="ig-num">03</div>
+            <div class="ig-headline">Mas a foto<br>no rolinho<br>some entre<br>4 mil outras.</div>
+            <div class="ig-meta"><span class="ig-foot">Problema</span><span class="ig-foot">→</span></div>
+          </article>
+
+          <article class="ig-card ig-4">
+            <div class="ig-num">04</div>
+            <div class="sun" aria-hidden="true" style="background:radial-gradient(circle, #FFE5B5 0%, #fff 50%, transparent 75%);right:-10px;top:-10px"></div>
+            <div class="ig-headline">Diário Eterno.<br>Álbum + mini<br>impressora.</div>
+            <div class="ig-meta"><span class="ig-foot">Solução</span><span class="ig-foot">→</span></div>
+          </article>
+
+          <article class="ig-card ig-5">
+            <div class="ig-num">05</div>
+            <div class="ig-headline">Veja. Imprima.<br>Escreva o que<br>sentiu.</div>
+            <div class="ig-meta"><span class="ig-foot">Como funciona</span><span class="ig-foot">→</span></div>
+          </article>
+
+          <article class="ig-card ig-6">
+            <div class="ig-num">06</div>
+            <div class="ig-headline">Eternize<br>momentos.</div>
+            <div class="ig-meta"><span class="ig-foot">Diário Eterno</span><span class="ig-foot">●</span></div>
+          </article>
+        </div>
+
+        <div class="grid" style="grid-template-columns:repeat(3,1fr);gap:16px;margin-top:8px">
+          <article class="card" style="padding:18px">
+            <span class="meta" style="color:var(--sunset-amber)">Plataforma</span>
+            <p style="margin-top:6px;font-size:14px">Instagram (1080×1080), feed e Reels capa.</p>
+          </article>
+          <article class="card" style="padding:18px">
+            <span class="meta" style="color:var(--sunset-amber)">Cadência</span>
+            <p style="margin-top:6px;font-size:14px">3 carrosséis na semana de lançamento + 1/semana no nurturing.</p>
+          </article>
+          <article class="card" style="padding:18px">
+            <span class="meta" style="color:var(--sunset-amber)">CTA primário</span>
+            <p style="margin-top:6px;font-size:14px">Link na bio · pré-venda do kit Diário Eterno.</p>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       SLIDE 14 — MANIFESTO
+       ========================================================= -->
+  <section class="slide bg-sunset" style="justify-content:center;align-items:flex-start">
+    <div class="horizon" aria-hidden="true"></div>
+    <div class="sun-orb" aria-hidden="true"></div>
+    <div class="container" style="z-index:2;position:relative">
+      <div class="slide-head" style="margin-bottom:28px">
+        <span class="eyebrow" style="color:rgba(245,232,214,0.9)">10 · Manifesto</span>
+      </div>
+
+      <div class="manifesto-wrap">
+        <p class="lead-line">Existe uma hora do dia<br>em que tudo desacelera.</p>
+        <p>O céu se permite mudar de cor.<br>As pessoas se permitem parar.<br>O dia se permite acabar.</p>
+        <p>A gente acredita que esse momento<br>merece mais do que sumir num story de 24h.</p>
+        <p><em>Merece papel. Tinta. Caneta. Mão.</em><br>Merece ser lido daqui a dez anos.<br>Merece nome, data, e o que você sentiu.</p>
+        <p class="close">Diário Eterno.<br>Porque alguns momentos<br>não são pra esquecer.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       SLIDE 15 — ENCERRAMENTO
+       ========================================================= -->
+  <section class="slide cover" data-bg="cover" style="justify-content:center;align-items:center">
+    <div class="photo" aria-hidden="true" style="background-image:url('./images/WhatsApp Image 2026-04-13 at 09.02.28 (1).jpeg')"></div>
+    <div class="copy" style="text-align:center;align-items:center;justify-content:space-between;padding:clamp(40px,5vw,80px)">
+      <div></div>
+      <div class="end">
+        <span class="tag">Diário Eterno · Eternize Momentos</span>
+        <h1>Obrigado.</h1>
+        <span class="signoff">— Turma CP1D</span>
+        <span class="group" style="margin-top:10px">Enrico · Gabriela · João · Julia · Luisa · Manuela · Pedro · Thaís · Vinicius</span>
+      </div>
+      <div class="badge" style="align-self:center">17h · Hora de fechar a tampa.</div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       SLIDE 16 — REFERÊNCIAS
+       ========================================================= -->
+  <section class="slide bg-night">
+    <div class="container">
+      <div class="slide-head" style="margin-bottom:28px">
+        <span class="eyebrow">Referências</span>
+        <h2>Fontes citadas.</h2>
+      </div>
+
+      <div class="refs">
+        <div>
+          <h4>Pesquisas científicas</h4>
+          <ul>
+            <li>
+              <span class="lab">Efeito UAU · NIH/PMC</span>
+              Síndrome do pôr do sol — regulação da melatonina e bem-estar emocional.<br>
+              <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3246134/" target="_blank" rel="noopener">pmc.ncbi.nlm.nih.gov/articles/PMC3246134</a>
+            </li>
+            <li>
+              <span class="lab">Bem-estar · Plano GS</span>
+              Estudo: nascer e pôr do sol promovem bem-estar emocional.<br>
+              <a href="https://www.planogs.com.br/bem-estar/detalhes/156/estudo-mostra-que-nascer-e-por-do-sol-promovem-bem-estar-emocional.html" target="_blank" rel="noopener">planogs.com.br/bem-estar/detalhes/156</a>
+            </li>
+            <li>
+              <span class="lab">Importância cultural · PMC</span>
+              Pôr do sol como fator de influência em viagens turísticas.<br>
+              <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9946259/" target="_blank" rel="noopener">pmc.ncbi.nlm.nih.gov/articles/PMC9946259</a>
+            </li>
+            <li>
+              <span class="lab">Saúde ocular · Dra. Amaryllis Avakian</span>
+              Liberação de dopamina no globo ocular e prevenção de cegueiras.<br>
+              <a href="https://aaco.com.br/como-o-sol-pode-prejudicar-a-sua-visao/" target="_blank" rel="noopener">aaco.com.br/como-o-sol-pode-prejudicar-a-sua-visao</a>
+            </li>
+          </ul>
+        </div>
+
+        <div>
+          <h4>Créditos &amp; sistema</h4>
+          <ul>
+            <li><span class="lab">Imagens</span>Acervo da turma CP1D — fotos do pôr do sol em Florianópolis, Rio de Janeiro e Lençóis Maranhenses; mockups do álbum e da impressora produzidos pelo grupo.</li>
+            <li><span class="lab">Tipografia</span>Lakuna (display, exclusiva da marca) · Inter (texto, Google Fonts) · Fraunces (acentos editoriais, Google Fonts).</li>
+            <li><span class="lab">Sistema de cores</span>Paleta sunset proprietária (Noite #1B2A6B → Entardecer #6B3F8A → Coral #E85A6B → Sol #F4A04A → Areia #F5E8D6).</li>
+            <li><span class="lab">Apresentação</span>Deck construído em HTML/CSS, navegável por teclado (← → espaço · Home · End). Pressione F11 para tela cheia.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div><!-- /deck -->
+
+<!-- ======== Chrome (counter, brandmark, dots, helper) ======== -->
+<div class="chrome">
+  <div class="brandmark"><span class="dot"></span> Diário Eterno · CP1D</div>
+  <div class="counter"><span class="now" id="cur">01</span> · <span id="tot">16</span></div>
+  <div class="dots" id="dots"></div>
+  <div class="helper">← → · espaço</div>
+</div>
+
+<script>
+  (function(){
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const total = slides.length;
+    const cur = document.getElementById('cur');
+    const tot = document.getElementById('tot');
+    const dotsWrap = document.getElementById('dots');
+    let idx = 0;
+
+    tot.textContent = String(total).padStart(2,'0');
+
+    // Build dots
+    slides.forEach((_,i)=>{
+      const b = document.createElement('button');
+      b.type='button';
+      b.setAttribute('aria-label', 'Slide ' + (i+1));
+      b.addEventListener('click', ()=> go(i));
+      dotsWrap.appendChild(b);
+    });
+    const dots = Array.from(dotsWrap.querySelectorAll('button'));
+
+    function go(n){
+      n = Math.max(0, Math.min(total-1, n));
+      if (n === idx) return;
+      slides[idx].classList.remove('active');
+      slides[idx].classList.add('prev');
+      slides[n].classList.remove('prev');
+      slides[n].classList.add('active');
+      // Cleanup the prev class on others
+      slides.forEach((s,i)=>{ if(i!==idx && i!==n) s.classList.remove('prev'); });
+      idx = n;
+      cur.textContent = String(idx+1).padStart(2,'0');
+      dots.forEach((d,i)=> d.classList.toggle('is-on', i===idx));
+    }
+
+    // initial dot state
+    dots[0].classList.add('is-on');
+
+    // Hash-based deep link: #3 → slide 3 (1-indexed)
+    function fromHash(){
+      const m = (location.hash||'').match(/^#(\d+)$/);
+      if (m){
+        const n = Math.max(1, Math.min(total, parseInt(m[1],10))) - 1;
+        if (n !== idx){
+          slides[idx].classList.remove('active');
+          slides[n].classList.add('active');
+          idx = n;
+          cur.textContent = String(idx+1).padStart(2,'0');
+          dots.forEach((d,i)=> d.classList.toggle('is-on', i===idx));
+        }
+      }
+    }
+    fromHash();
+    window.addEventListener('hashchange', fromHash);
+
+    document.addEventListener('keydown', (e)=>{
+      if (['ArrowRight','PageDown',' '].includes(e.key)){ e.preventDefault(); go(idx+1); }
+      else if (['ArrowLeft','PageUp'].includes(e.key)){ e.preventDefault(); go(idx-1); }
+      else if (e.key === 'Home'){ e.preventDefault(); go(0); }
+      else if (e.key === 'End'){ e.preventDefault(); go(total-1); }
+      else if (e.key.toLowerCase() === 'f'){
+        const el = document.documentElement;
+        if (!document.fullscreenElement) el.requestFullscreen?.(); else document.exitFullscreen?.();
+      }
+    });
+
+    // Swipe (touch) navigation
+    let tx=null;
+    document.addEventListener('touchstart', e=>{ tx = e.changedTouches[0].clientX; }, {passive:true});
+    document.addEventListener('touchend', e=>{
+      if (tx===null) return;
+      const dx = e.changedTouches[0].clientX - tx;
+      if (Math.abs(dx) > 60) go(idx + (dx<0 ? 1 : -1));
+      tx = null;
+    });
+
+    // Click on left/right halves
+    document.addEventListener('click', (e)=>{
+      const t = e.target;
+      if (t.closest('.dots') || t.closest('a') || t.closest('button')) return;
+      // ignore links and buttons
+      const x = e.clientX;
+      const half = window.innerWidth/2;
+      if (x > half * 1.4) go(idx+1);
+      else if (x < half * 0.6) go(idx-1);
+    });
+  })();
+</script>
+
+</body>
+</html>
